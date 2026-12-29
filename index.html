@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coordinación de Ambulancias</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1b4332" />
+  <style>
+    :root {
+      --primary: #1b4332;
+      --primary-light: #2d6a4f;
+      --bg: #f4f6f5;
+      --card: #ffffff;
+      --text: #1f2933;
+      --muted: #616e7c;
+      --border: #d9e2ec;
+      --ok-bg: #d8f3dc;
+      --ok-text: #1b4332;
+      --warn-bg: #fff3cd;
+      --warn-text: #664d03;
+      --err-bg: #f8d7da;
+      --err-text: #842029;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.9; }
+    nav.tabs {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 66px;
+      z-index: 90;
+    }
+    nav.tabs button {
+      flex: 1;
+      padding: 12px 8px;
+      border: none;
+      background: transparent;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+    nav.tabs button.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #f8faf9;
+    }
+    main { max-width: 1100px; margin: 16px auto; padding: 0 12px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      background: #fff;
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    .check-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid #edf2f7;
+    }
+    .check-row:last-child { border-bottom: none; }
+    .check-row .info { flex: 1; font-size: 0.88rem; line-height: 1.35; }
+    .check-row select { width: 155px; flex-shrink: 0; }
+    .status-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+    .st-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .st-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .st-err { background: var(--err-bg); color: var(--err-text); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    button.btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-danger { background: #b91c1c; color: #fff; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { background: var(--primary); color: #fff; }
+    .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .subtabs button {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.84rem;
+    }
+    .subtabs button.active { background: var(--primary-light); color: #fff; border-color: var(--primary-light); }
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+    .kpi .num { font-size: 1.8rem; font-weight: 800; color: var(--primary); }
+    .kpi .lbl { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2933;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+      z-index: 200;
+    }
+    @media (max-width: 600px) {
+      .check-row { flex-direction: column; align-items: stretch; }
+      .check-row select { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Coordinación de Ambulancias</h1>
+    <p>Control operativo diario, normativa y hoja integrada (AMB-01 a AMB-05)</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-tab="checklist">Checklist Pre-Turno</button>
+    <button data-tab="hoja">Hoja Integrada</button>
+    <button data-tab="panel">Panel y Resumen</button>
+  </nav>
+
+  <main>
+    <!-- PESTAÑA 1: CHECKLIST -->
+    <section id="tab-checklist" class="tab-panel active">
+      <div class="card">
+        <h2>1. Identificación y lecturas básicas</h2>
+        <div class="grid">
+          <div><label>Fecha</label><input type="date" id="f-fecha" /></div>
+          <div><label>Hora</label><input type="time" id="f-hora" /></div>
+          <div>
+            <label>Ambulancia</label>
+            <select id="f-amb">
+              <option value="AMB-01">AMB-01</option>
+              <option value="AMB-02">AMB-02</option>
+              <option value="AMB-03">AMB-03</option>
+              <option value="AMB-04">AMB-04</option>
+              <option value="AMB-05">AMB-05</option>
+            </select>
+          </div>
+          <div>
+            <label>Turno</label>
+            <select id="f-turno">
+              <option value="Mañana">Mañana</option>
+              <option value="Tarde">Tarde</option>
+              <option value="Noche">Noche</option>
+            </select>
+          </div>
+          <div><label>Responsable</label><input type="text" id="f-resp" placeholder="Nombre del técnico" /></div>
+          <div><label>Kilómetros</label><input type="number" id="f-km" placeholder="Ej. 125400" /></div>
+          <div>
+            <label>Combustible</label>
+            <select id="f-comb">
+              <option value=">75%">&gt;75%</option>
+              <option value="50-75%">50-75%</option>
+              <option value="25-50%">25-50%</option>
+              <option value="<25%">&lt;25%</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="checklist-blocks"></div>
+
+      <div class="card">
+        <h2>Cierre operativo</h2>
+        <p>Estado calculado automáticamente: <span id="estado-badge" class="status-badge st-ok">OPERATIVA</span></p>
+        <div class="grid" style="margin-top:10px;">
+          <div>
+            <label>Estado final (editable si es necesario)</label>
+            <select id="f-estado">
+              <option value="OPERATIVA">OPERATIVA</option>
+              <option value="OPERATIVA CON INCIDENCIAS">OPERATIVA CON INCIDENCIAS</option>
+              <option value="NO OPERATIVA">NO OPERATIVA</option>
+            </select>
+          </div>
+          <div>
+            <label>Validación coordinación</label>
+            <select id="f-validado">
+              <option value="Pendiente">Pendiente</option>
+              <option value="Visto">Visto</option>
+              <option value="En taller">En taller</option>
+              <option value="Resuelta">Resuelta</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <label>Descripción de incidencias / observaciones</label>
+          <textarea id="f-obs" placeholder="Detalla cualquier anomalía o incidencia detectada..."></textarea>
+        </div>
+        <div style="margin-top:10px;">
+          <label>Enlace foto / evidencia (opcional)</label>
+          <input type="url" id="f-foto" placeholder="https://..." />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="guardarInspeccion()">Guardar inspección en la Hoja</button>
+          <button class="btn btn-secondary" onclick="copiarTSV()">Copiar fila para Google Sheets</button>
+          <button class="btn btn-secondary" onclick="resetFormulario()">Limpiar formulario</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: HOJA INTEGRADA -->
+    <section id="tab-hoja" class="tab-panel">
+      <div class="card">
+        <h2>Hoja de cálculo integrada</h2>
+        <div class="subtabs" id="sheet-subtabs"></div>
+        <div class="table-wrap" id="sheet-container"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="exportarCSV()">Exportar todo a CSV</button>
+          <button class="btn btn-secondary" onclick="exportarJSON()">Exportar copia JSON</button>
+          <button class="btn btn-danger" onclick="borrarDatos()">Borrar historial local</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: PANEL -->
+    <section id="tab-panel" class="tab-panel">
+      <div class="summary-cards" id="kpi-container"></div>
+      <div class="card">
+        <h2>Último estado por ambulancia (Hoy_Flota)</h2>
+        <div class="table-wrap" id="panel-table"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const UNIDADES = ['AMB-01', 'AMB-02', 'AMB-03', 'AMB-04', 'AMB-05'];
+    const STORAGE_KEY = 'amb_coord_records_v1';
+
+    const BLOQUES = [
+      {
+        titulo: '2. Mecánica y exterior (Operativo diario)',
+        items: [
+          ['Neumaticos', 'Neumáticos: estado visual, presión aparente, sin cortes ni bultos'],
+          ['Luces_y_Senalizacion', 'Luces y señalización: cortas, largas, intermitentes, freno y marcha atrás'],
+          ['Sirena_y_Rotativos', 'Sirena y rotativos: prioritarios luminosos y acústicos'],
+          ['Frenos_y_Fluidos', 'Frenos y fluidos: sin testigos de avería ni fugas visibles'],
+          ['Carroceria_y_Limpieza', 'Carrocería y limpieza: puertas, cierres, golpes y limpieza']
+        ]
+      },
+      {
+        titulo: '3. Equipamiento sanitario (Operativo diario)',
+        items: [
+          ['Camilla_y_Anclajes', 'Camilla y anclajes: bancada, correas y bloqueo'],
+          ['Oxigeno', 'Oxígeno: presión en botellas fija/portátil y reguladores sin fugas'],
+          ['Monitor_DESA', 'Monitor / DESA: enciende, batería cargada, parches en fecha'],
+          ['Aspirador', 'Aspirador: funcionamiento, batería y tubuladuras'],
+          ['Botiquin_y_Precintos', 'Botiquín y precintos: mochilas completas y precintos intactos']
+        ]
+      },
+      {
+        titulo: '4. Documentación Legal y Autorizaciones Administrativas',
+        items: [
+          ['CTS', 'Certificación Técnico-Sanitaria (CTS) en pleno vigor'],
+          ['Autorizacion_Transporte', 'Autorización administrativa de transporte sanitario en vigor'],
+          ['Permiso_Circulacion', 'Permiso de circulación habilitado para transporte sanitario'],
+          ['ITV', 'Inspección Técnica de Vehículos (ITV) vigente'],
+          ['Antiguedad', 'Antigüedad del vehículo ≤ 10 años desde primera matriculación'],
+          ['Registro_Desinfecciones', 'Registro de desinfecciones al día'],
+          ['Libro_Reclamaciones', 'Libro de reclamaciones oficial disponible a bordo']
+        ]
+      },
+      {
+        titulo: '5. Condición Mecánica y Seguridad Vial (Normativa)',
+        items: [
+          ['Rotulacion', 'Rotulación «Ambulancia» trasera y delantera en espejo'],
+          ['Senalizacion_Prioritaria', 'Señalización prioritaria luminosa y acústica en perfecto estado'],
+          ['Sistemas_Vehiculo', 'Potencia fiscal, suspensión y frenos reglamentarios'],
+          ['Alumbrado_Especial', 'Faros antiniebla anteriores/posteriores e intermitentes de emergencia'],
+          ['Emergencia_Vial', 'Extintor revisado, triángulos de peligro y kit de herramientas'],
+          ['Equipamiento_Invernal', 'Neumáticos de invierno o cadenas (obligatorio nov-mar)']
+        ]
+      },
+      {
+        titulo: '6. Habitabilidad y Célula Sanitaria',
+        items: [
+          ['Privacidad', 'Lunas translúcidas o dispositivo de intimidad (Clase A2)'],
+          ['Climatizacion', 'Aire/calefacción e iluminación independientes de cabina'],
+          ['Aislamiento', 'Revestimientos con isotermia e insonorización'],
+          ['Superficies_Interiores', 'Paredes y techos lisos, impermeables, autoextinguibles y lavables'],
+          ['Suelo_Tecnico', 'Pavimento antideslizante e impermeable'],
+          ['Accesibilidad', 'Puerta lateral derecha y trasera con fácil acceso y paso de camilla'],
+          ['Almacenamiento_Higiene', 'Armarios para material/lencería, cuña y botella irrompibles']
+        ]
+      },
+      {
+        titulo: '7. Telecomunicaciones, Personal y PRL',
+        items: [
+          ['GPS_CCU', 'Localización GPS y datos conectados con el CCU (Clases B y C)'],
+          ['Comunicacion_Trafico', 'Comunicación de posición con Centro de Gestión del Tráfico'],
+          ['Personal_Acreditado', 'Dotación y titulación del personal acorde a la clase (A1/A2/B/C)'],
+          ['Situacion_Laboral', 'Personal en plantilla, alta y al corriente en Seguridad Social'],
+          ['Botiquin_Urgencia', 'Botiquín portátil de urgencia completo y sin caducados'],
+          ['EPI', 'Equipos de Protección Individual (EPI) disponibles']
+        ]
+      }
+    ];
+
+    let registros = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let hojaActiva = 'Hoy_Flota';
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 2600);
+    }
+
+    function initFechaHora() {
+      const now = new Date();
+      document.getElementById('f-fecha').value = now.toISOString().slice(0, 10);
+      document.getElementById('f-hora').value = now.toTimeString().slice(0, 5);
+    }
+
+    function renderChecklist() {
+      const cont = document.getElementById('checklist-blocks');
+      cont.innerHTML = '';
+      BLOQUES.forEach(b => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<h2>${b.titulo}</h2>`;
+        b.items.forEach(([key, label]) => {
+          const row = document.createElement('div');
+          row.className = 'check-row';
+          row.innerHTML = `
+            <div class="info">${label}</div>
+            <select data-check="${key}" onchange="recalcularEstado()">
+              <option value="OK">OK</option>
+              <option value="Incidencia leve">Incidencia leve</option>
+              <option value="Bloqueante">Bloqueante</option>
+            </select>
+          `;
+          card.appendChild(row);
+        });
+        cont.appendChild(card);
+      });
+    }
+
+    function recalcularEstado() {
+      const selects = [...document.querySelectorAll('select[data-check]')];
+      let hasBloq = false, hasLeve = false;
+      selects.forEach(s => {
+        if (s.value === 'Bloqueante') hasBloq = true;
+        if (s.value === 'Incidencia leve') hasLeve = true;
+      });
+      const est = hasBloq ? 'NO OPERATIVA' : (hasLeve ? 'OPERATIVA CON INCIDENCIAS' : 'OPERATIVA');
+      document.getElementById('f-estado').value = est;
+      const badge = document.getElementById('estado-badge');
+      badge.textContent = est;
+      badge.className = 'status-badge ' + (hasBloq ? 'st-err' : (hasLeve ? 'st-warn' : 'st-ok'));
+    }
+
+    function recogerRegistro() {
+      const rec = {
+        Fecha: document.getElementById('f-fecha').value,
+        Hora: document.getElementById('f-hora').value,
+        Ambulancia: document.getElementById('f-amb').value,
+        Turno: document.getElementById('f-turno').value,
+        Responsable: document.getElementById('f-resp').value.trim() || 'Sin nombre',
+        Kilometros: document.getElementById('f-km').value || '',
+        Combustible: document.getElementById('f-comb').value,
+        Estado_Final: document.getElementById('f-estado').value,
+        Descripcion_Incidencia: document.getElementById('f-obs').value.trim(),
+        Enlace_Foto: document.getElementById('f-foto').value.trim(),
+        Validado_Coordinacion: document.getElementById('f-validado').value
+      };
+      document.querySelectorAll('select[data-check]').forEach(s => {
+        rec[s.dataset.check] = s.value;
+      });
+      return rec;
+    }
+
+    function guardarInspeccion() {
+      const rec = recogerRegistro();
+      registros.push(rec);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(registros));
+      renderHoja();
+      renderPanel();
+      showToast(`Inspección guardada para ${rec.Ambulancia}`);
+    }
+
+    function copiarTSV() {
+      const rec = recogerRegistro();
+      const cols = [
+        rec.Fecha, rec.Hora, rec.Ambulancia, rec.Turno, rec.Responsable, rec.Kilometros, rec.Combustible,
+        rec.Neumaticos, rec.Luces_y_Senalizacion, rec.Sirena_y_Rotativos, rec.Frenos_y_Fluidos,
+        rec.Carroceria_y_Limpieza, rec.Camilla_y_Anclajes, rec.Oxigeno, rec.Monitor_DESA,
+        rec.Aspirador, rec.Botiquin_y_Precintos, rec.Estado_Final, rec.Descripcion_Incidencia,
+        rec.Enlace_Foto, rec.Validado_Coordinacion
+      ];
+      navigator.clipboard.writeText(cols.join('	')).then(() => {
+        showToast('Fila copiada (lista para pegar en Registro_Diario)');
+      }).catch(() => {
+        showToast('No se pudo copiar automáticamente');
+      });
+    }
+
+    function resetFormulario() {
+      document.querySelectorAll('select[data-check]').forEach(s => s.value = 'OK');
+      document.getElementById('f-obs').value = '';
+      document.getElementById('f-foto').value = '';
+      document.getElementById('f-km').value = '';
+      initFechaHora();
+      recalcularEstado();
+      showToast('Formulario reiniciado');
+    }
+
+    function badgeHtml(estado) {
+      if (estado === 'OPERATIVA') return `<span class="status-badge st-ok">${estado}</span>`;
+      if (estado === 'OPERATIVA CON INCIDENCIAS') return `<span class="status-badge st-warn">${estado}</span>`;
+      if (estado === 'NO OPERATIVA') return `<span class="status-badge st-err">${estado}</span>`;
+      return `<span class="status-badge st-warn">Sin parte</span>`;
+    }
+
+    function renderHoja() {
+      const subtabs = document.getElementById('sheet-subtabs');
+      const pestañas = ['Hoy_Flota', ...UNIDADES];
+      subtabs.innerHTML = '';
+      pestañas.forEach(p => {
+        const btn = document.createElement('button');
+        btn.textContent = p;
+        btn.className = p === hojaActiva ? 'active' : '';
+        btn.onclick = () => { hojaActiva = p; renderHoja(); };
+        subtabs.appendChild(btn);
+      });
+
+      const cont = document.getElementById('sheet-container');
+      if (hojaActiva === 'Hoy_Flota') {
+        let html = '<table><thead><tr><th>Ambulancia</th><th>Fecha</th><th>Hora</th><th>Turno</th><th>Responsable</th><th>Estado</th><th>Validación</th></tr></thead><tbody>';
+        UNIDADES.forEach(amb => {
+          const hist = registros.filter(r => r.Ambulancia === amb);
+          const last = hist[hist.length - 1];
+          if (last) {
+            html += `<tr><td><b>${amb}</b></td><td>${last.Fecha}</td><td>${last.Hora}</td><td>${last.Turno}</td><td>${last.Responsable}</td><td>${badgeHtml(last.Estado_Final)}</td><td>${last.Validado_Coordinacion}</td></tr>`;
+          } else {
+            html += `<tr><td><b>${amb}</b></td><td>-</td><td>-</td><td>-</td><td>-</td><td>${badgeHtml('Sin parte')}</td><td>-</td></tr>`;
+          }
+        });
+        html += '</tbody></table>';
+        cont.innerHTML = html;
+      } else {
+        const hist = registros.filter(r => r.Ambulancia === hojaActiva).slice().reverse();
+        if (!hist.length) {
+          cont.innerHTML = `<p style="color:#616e7c;padding:8px;">No hay inspecciones guardadas para ${hojaActiva}.</p>`;
+          return;
+        }
+        let html = '<table><thead><tr><th>Fecha</th><th>Hora</th><th>Turno</th><th>Responsable</th><th>Km</th><th>Comb.</th><th>Estado</th><th>Observaciones</th><th>Validación</th></tr></thead><tbody>';
+        hist.forEach(r => {
+          html += `<tr><td>${r.Fecha}</td><td>${r.Hora}</td><td>${r.Turno}</td><td>${r.Responsable}</td><td>${r.Kilometros}</td><td>${r.Combustible}</td><td>${badgeHtml(r.Estado_Final)}</td><td>${r.Descripcion_Incidencia || '-'}</td><td>${r.Validado_Coordinacion}</td></tr>`;
+        });
+        html += '</tbody></table>';
+        cont.innerHTML = html;
+      }
+    }
+
+    function renderPanel() {
+      let ok = 0, warn = 0, err = 0, sin = 0;
+      let rowsHtml = '<table><thead><tr><th>Unidad</th><th>Última fecha</th><th>Responsable</th><th>Estado actual</th></tr></thead><tbody>';
+      UNIDADES.forEach(amb => {
+        const hist = registros.filter(r => r.Ambulancia === amb);
+        const last = hist[hist.length - 1];
+        if (!last) {
+          sin++;
+          rowsHtml += `<tr><td><b>${amb}</b></td><td>-</td><td>-</td><td>${badgeHtml('Sin parte')}</td></tr>`;
+        } else {
+          if (last.Estado_Final === 'OPERATIVA') ok++;
+          else if (last.Estado_Final === 'OPERATIVA CON INCIDENCIAS') warn++;
+          else err++;
+          rowsHtml += `<tr><td><b>${amb}</b></td><td>${last.Fecha} ${last.Hora}</td><td>${last.Responsable}</td><td>${badgeHtml(last.Estado_Final)}</td></tr>`;
+        }
+      });
+      rowsHtml += '</tbody></table>';
+      document.getElementById('panel-table').innerHTML = rowsHtml;
+      document.getElementById('kpi-container').innerHTML = `
+        <div class="kpi"><div class="num">${ok}</div><div class="lbl">Operativas</div></div>
+        <div class="kpi"><div class="num">${warn}</div><div class="lbl">Con incidencias</div></div>
+        <div class="kpi"><div class="num">${err}</div><div class="lbl">No operativas</div></div>
+        <div class="kpi"><div class="num">${sin}</div><div class="lbl">Sin parte</div></div>
+      `;
+    }
+
+    function exportarCSV() {
+      if (!registros.length) return showToast('No hay registros para exportar');
+      const keys = Object.keys(registros[0]);
+      const csv = [keys.join(','), ...registros.map(r => keys.map(k => `"${String(r[k] ?? '').replace(/"/g, '""')}"`).join(','))].join('
+');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'registro_ambulancias.csv'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportarJSON() {
+      const blob = new Blob([JSON.stringify(registros, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'registro_ambulancias.json'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function borrarDatos() {
+      if (!confirm('¿Seguro que quieres borrar todo el historial guardado en este dispositivo?')) return;
+      registros = [];
+      localStorage.removeItem(STORAGE_KEY);
+      renderHoja();
+      renderPanel();
+      showToast('Historial local eliminado');
+    }
+
+    document.querySelectorAll('nav.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    initFechaHora();
+    renderChecklist();
+    renderHoja();
+    renderPanel();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
